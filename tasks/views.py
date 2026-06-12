@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpResponse
 from django.views.decorators.http import require_http_methods
 from django.core.paginator import Paginator
 from .models import Task
@@ -15,6 +16,14 @@ def task_list(request):
         form = TaskForm(request.POST)
         if form.is_valid():
             form.save()
+            if request.headers.get("HX-Request"):
+                # New task is newest-first, so it lands at the top of page 1 and
+                # bumps the 5th row off. Re-render the whole list region instead
+                # of appending a single row — keeps pagination honest.
+                tasks = Paginator(Task.objects.all(), 5).get_page(1)
+                return render(
+                    request, "tasks/partials/task_list.html", {"tasks": tasks}
+                )
             return redirect("task_list")
     else:
         form = TaskForm()
@@ -48,6 +57,11 @@ def task_toggle(request, pk):
 
     # Preserve current page in pagination
     page = request.GET.get("page", "1")
+    if request.headers.get("HX-Request"):
+        # Toggling changes a single row — swap just that <li>.
+        return render(
+            request, "tasks/partials/task_row.html", {"task": task, "page": page}
+        )
     return redirect(f"/?page={page}")
 
 
@@ -63,4 +77,10 @@ def task_delete(request, pk):
 
     # Preserve current page in pagination
     page = request.GET.get("page", "1")
+    if request.headers.get("HX-Request"):
+        # hx-swap="delete" removes the <li> client-side; we just need a 200.
+        # Workshop note: the "Page X of Y" counter is intentionally NOT updated
+        # and we don't backfill the 5th row from the next page. Deliberate
+        # simplification — discuss the re-render-the-list alternative in Q&A.
+        return HttpResponse("")
     return redirect(f"/?page={page}")

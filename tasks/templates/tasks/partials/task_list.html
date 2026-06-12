@@ -1,0 +1,35 @@
+{% comment %}
+The list region: rows + pagination. Has id="task-list" so the add-task form can
+swap the whole thing (a new task is newest-first, so it lands on page 1 and bumps
+the 5th row off — re-rendering the region keeps pagination honest). Needs `tasks`.
+{% endcomment %}
+<div class="task-list" id="task-list">
+    {% if tasks %}
+        <ul class="tasks">
+            {% for task in tasks %}
+                {% include 'tasks/partials/task_row.html' with task=task page=tasks.number %}
+            {% endfor %}
+        </ul>
+
+        {% if tasks.has_other_pages %}
+        <div class="pagination">
+            <div class="pagination-info">
+                Page {{ tasks.number }} of {{ tasks.paginator.num_pages }}
+            </div>
+            <div class="pagination-controls">
+                {% if tasks.has_previous %}
+                    <a href="?page=1" class="btn btn-pagination">« First</a>
+                    <a href="?page={{ tasks.previous_page_number }}" class="btn btn-pagination">Previous</a>
+                {% endif %}
+
+                {% if tasks.has_next %}
+                    <a href="?page={{ tasks.next_page_number }}" class="btn btn-pagination">Next</a>
+                    <a href="?page={{ tasks.paginator.num_pages }}" class="btn btn-pagination">Last »</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    {% else %}
+        <p class="empty-state">No tasks yet. Add one above to get started!</p>
+    {% endif %}
+</div>

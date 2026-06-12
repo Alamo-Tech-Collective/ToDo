@@ -76,3 +76,51 @@ class PaginationTests(TestCase):
 
         page_two = self.client.get(reverse("task_list"), {"page": 2})
         self.assertEqual(len(page_two.context["tasks"]), 1)
+
+
+# --- HTMX-enhanced branch: the partial-response path ---------------------------
+#
+# The same views answer HTMX requests (HX-Request header) with partial HTML
+# instead of a 302. Django's test client maps the header to HTTP_HX_REQUEST.
+# The non-HTMX tests above still pass — that's progressive enhancement.
+
+HX = {"HTTP_HX_REQUEST": "true"}
+
+
+class HtmxCreateTests(TestCase):
+    def test_create_returns_list_partial_not_full_page(self):
+        response = self.client.post(reverse("task_list"), {"title": "via htmx"}, **HX)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "tasks/partials/task_list.html")
+        self.assertContains(response, 'id="task-list"')
+        self.assertContains(response, "via htmx")
+        # A partial, not the whole document.
+        self.assertNotContains(response, "<html")
+
+
+class HtmxToggleTests(TestCase):
+    def test_toggle_returns_single_row_partial(self):
+        task = Task.objects.create(title="row swap")
+        response = self.client.post(reverse("task_toggle", args=[task.pk]), **HX)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "tasks/partials/task_row.html")
+        self.assertContains(response, "task-item")
+        self.assertContains(response, "checked")  # now completed
+        self.assertNotContains(response, "<html")
+        task.refresh_from_db()
+        self.assertTrue(task.completed)
+
+
+class HtmxDeleteTests(TestCase):
+    def test_delete_returns_empty_200_and_removes_task(self):
+        task = Task.objects.create(title="gone via htmx")
+        response = self.client.post(reverse("task_delete", args=[task.pk]), **HX)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"")
+        self.assertFalse(Task.objects.filter(pk=task.pk).exists())
+
+
+class HtmxLoadedTests(TestCase):
+    def test_htmx_cdn_present_on_page(self):
+        response = self.client.get(reverse("task_list"))
+        self.assertContains(response, "htmx.org")

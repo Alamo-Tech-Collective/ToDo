@@ -1,0 +1,32 @@
+{% comment %}
+One task row. Rendered both inside the full list and on its own as the HTMX
+response to a toggle (so just that <li> swaps). Needs `task` and `page`.
+{% endcomment %}
+<li class="task-item {% if task.completed %}completed{% endif %}">
+    <div class="task-content">
+        <form method="POST" action="{% url 'task_toggle' task.pk %}?page={{ page }}"
+              class="task-toggle-form"
+              hx-post="{% url 'task_toggle' task.pk %}?page={{ page }}"
+              hx-target="closest .task-item"
+              hx-swap="outerHTML">
+            {% csrf_token %}
+            {# requestSubmit() (not submit()) fires the submit event HTMX hooks —
+               and still does a normal full-page submit when HTMX isn't loaded. #}
+            <input
+                type="checkbox"
+                {% if task.completed %}checked{% endif %}
+                onchange="this.form.requestSubmit()"
+                class="task-checkbox"
+            >
+        </form>
+        <span class="task-title">{{ task.title }}</span>
+    </div>
+    <form method="POST" action="{% url 'task_delete' task.pk %}?page={{ page }}"
+          class="task-delete-form"
+          hx-post="{% url 'task_delete' task.pk %}?page={{ page }}"
+          hx-target="closest .task-item"
+          hx-swap="delete">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Delete</button>
+    </form>
+</li>
