@@ -1,0 +1,17 @@
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv
+pip-log.txt
+.git
+.gitignore
+*.sqlite3
+*.db
+.DS_Store
+.idea
+.vscode
+CLAUDE.md
