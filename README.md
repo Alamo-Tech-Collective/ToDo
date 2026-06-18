@@ -76,6 +76,14 @@ docker compose up
 
 Now try the same actions - notice how there are **no full-page reloads**!
 
+Want to see exactly what it took to add HTMX? It's a small diff — the backend
+barely changes:
+
+```bash
+# Same backend, minimal template tweaks - no full rewrite
+git diff main htmx-enhanced
+```
+
 ## Project Structure
 
 ```
@@ -132,6 +140,26 @@ This project is designed to teach:
 2. **When to use HTMX** vs full JavaScript frameworks
 3. **Real-world patterns** you can use in your projects
 4. **The UX difference** between traditional and HTMX-enhanced Django
+
+## Workshop Day — What to Expect
+
+Plan for about 90–120 minutes, hands-on the whole way. Here's the shape of it:
+
+**Phase 1 — Django-only (~45–60 min).** Everyone gets the app running with
+`docker compose up`, then we walk the code (models, views, templates, forms). You'll
+use the app and feel the clunkiness — every add, toggle, and delete triggers a
+full-page reload. We'll pair up and call out what feels slow.
+
+**Phase 2 — HTMX enhancement (~30–45 min).** We add the HTMX CDN (one script tag),
+convert task completion to a partial update together, then you take a crack at task
+deletion yourself. Same backend, instant updates. We'll diff the two versions
+side by side.
+
+**Phase 3 — Q&A and wrap-up (~15 min).** When to reach for HTMX vs. React/Vue,
+scaling considerations, and where to go next.
+
+Come with Docker Desktop installed and the repo cloned (see Setup above). The less
+time we spend on environment issues, the more we spend building.
 
 ## Troubleshooting
 
