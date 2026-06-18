@@ -28,3 +28,6 @@ db.sqlite3-journal
 # OS
 .DS_Store
 Thumbs.db
+
+# Playwright MCP scratch output (snapshots, screenshots, console logs)
+.playwright-mcp/
