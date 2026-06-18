@@ -16,15 +16,20 @@ the 5th row off — re-rendering the region keeps pagination honest). Needs `tas
             <div class="pagination-info">
                 Page {{ tasks.number }} of {{ tasks.paginator.num_pages }}
             </div>
+            {% comment %}
+            hx-get swaps just this #task-list region; hx-push-url keeps the
+            ?page= in the address bar. The plain href is the no-HTMX fallback
+            (full-page reload), so pagination still works without JS.
+            {% endcomment %}
             <div class="pagination-controls">
                 {% if tasks.has_previous %}
-                    <a href="?page=1" class="btn btn-pagination">« First</a>
-                    <a href="?page={{ tasks.previous_page_number }}" class="btn btn-pagination">Previous</a>
+                    <a href="?page=1" hx-get="?page=1" hx-target="#task-list" hx-swap="outerHTML" hx-push-url="true" class="btn btn-pagination">« First</a>
+                    <a href="?page={{ tasks.previous_page_number }}" hx-get="?page={{ tasks.previous_page_number }}" hx-target="#task-list" hx-swap="outerHTML" hx-push-url="true" class="btn btn-pagination">Previous</a>
                 {% endif %}
 
                 {% if tasks.has_next %}
-                    <a href="?page={{ tasks.next_page_number }}" class="btn btn-pagination">Next</a>
-                    <a href="?page={{ tasks.paginator.num_pages }}" class="btn btn-pagination">Last »</a>
+                    <a href="?page={{ tasks.next_page_number }}" hx-get="?page={{ tasks.next_page_number }}" hx-target="#task-list" hx-swap="outerHTML" hx-push-url="true" class="btn btn-pagination">Next</a>
+                    <a href="?page={{ tasks.paginator.num_pages }}" hx-get="?page={{ tasks.paginator.num_pages }}" hx-target="#task-list" hx-swap="outerHTML" hx-push-url="true" class="btn btn-pagination">Last »</a>
                 {% endif %}
             </div>
         </div>

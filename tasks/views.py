@@ -34,6 +34,11 @@ def task_list(request):
     page_number = request.GET.get("page")
     tasks = paginator.get_page(page_number)
 
+    if request.headers.get("HX-Request"):
+        # Pagination links use hx-get, so swap just the list region instead of
+        # serving the whole page. hx-push-url keeps the ?page= in the address bar.
+        return render(request, "tasks/partials/task_list.html", {"tasks": tasks})
+
     return render(
         request,
         "tasks/task_list.html",
