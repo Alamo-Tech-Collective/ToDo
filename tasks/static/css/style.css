@@ -22,6 +22,10 @@ body {
     background: var(--background-color);
     color: var(--text-color);
     padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .container {
@@ -153,7 +157,7 @@ header h1 {
 
 .task-title {
     font-size: 1rem;
-    color: #2c3e50;
+    color: white;
 }
 
 .task-item.completed .task-title {
