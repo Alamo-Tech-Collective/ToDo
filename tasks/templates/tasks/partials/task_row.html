@@ -10,8 +10,10 @@ response to a toggle (so just that <li> swaps). Needs `task` and `page`.
               hx-target="closest .task-item"
               hx-swap="outerHTML">
             {% csrf_token %}
-            {# requestSubmit() (not submit()) fires the submit event HTMX hooks —
-               and still does a normal full-page submit when HTMX isn't loaded. #}
+            {% comment %}
+            requestSubmit() (not submit()) fires the submit event HTMX hooks —
+            and still does a normal full-page submit when HTMX isn't loaded.
+            {% endcomment %}
             <input
                 type="checkbox"
                 {% if task.completed %}checked{% endif %}
