@@ -103,7 +103,7 @@ django-htmx-todo/
     │       ├── task_list.html # Main to-do list view
     │       └── partials/      # HTMX partial templates (v2.0)
     │           ├── task_row.html
-    │           └── task_form.html
+    │           └── task_list.html
     └── static/
         └── tasks/
             ├── css/
