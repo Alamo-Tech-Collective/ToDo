@@ -120,6 +120,29 @@ class HtmxDeleteTests(TestCase):
         self.assertFalse(Task.objects.filter(pk=task.pk).exists())
 
 
+class HtmxPaginationTests(TestCase):
+    def test_paged_get_returns_list_partial_not_full_page(self):
+        for i in range(6):
+            Task.objects.create(title=f"task {i}")
+
+        response = self.client.get(reverse("task_list"), {"page": 2}, **HX)
+        self.assertEqual(response.status_code, 200)
+        # Pagination links hx-get this view, so it answers with just the list
+        # region — not the whole document — to swap into #task-list.
+        self.assertTemplateUsed(response, "tasks/partials/task_list.html")
+        self.assertContains(response, 'id="task-list"')
+        self.assertContains(response, "hx-get")  # the swapped-in links stay HTMX
+        self.assertNotContains(response, "<html")
+        # Page 2 holds the single overflow row.
+        self.assertEqual(len(response.context["tasks"]), 1)
+
+    def test_plain_get_still_returns_full_page(self):
+        # No HX-Request header -> the full document, unchanged by the partial path.
+        response = self.client.get(reverse("task_list"))
+        self.assertTemplateUsed(response, "tasks/task_list.html")
+        self.assertContains(response, "<html")
+
+
 class HtmxLoadedTests(TestCase):
     def test_htmx_cdn_present_on_page(self):
         response = self.client.get(reverse("task_list"))
