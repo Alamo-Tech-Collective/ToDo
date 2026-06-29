@@ -2,13 +2,13 @@
 
 ## Project Overview
 
-This is a hands-on workshop project for **Alamo Tech Collective** (in collaboration with **Alamo Python**) that teaches developers how to progressively enhance Django applications with HTMX.
+This is a hands-on workshop project for **Alamo Tech Collective** (in collaboration with **Alamo Python**) that teaches developers how to build a Django application with HTMX.
 
-**The core concept:** Build the same to-do app twice
-1. **Django-only version** (traditional full-page reloads)
-2. **HTMX-enhanced version** (instant partial-page updates)
-
-This demonstrates the UX difference between traditional Django and HTMX-enhanced Django using identical backend code.
+**The core concept:** Build one to-do app with Django + HTMX, where every action
+(add, toggle, delete, paginate) is an instant partial-page update instead of a
+full-page reload. Attendees see how little it takes — a CDN script tag, a handful
+of `hx-*` attributes, and views that return HTML fragments — to get a snappy,
+SPA-like feel without writing any JavaScript or standing up a separate frontend.
 
 ## Workshop Details
 
@@ -21,15 +21,15 @@ This demonstrates the UX difference between traditional Django and HTMX-enhanced
 ## Project Goals
 
 ### Educational Objectives
-- Show the difference between full-page and partial-page updates
-- Demonstrate progressive enhancement (same templates, minimal changes)
+- Show how HTMX turns full-page reloads into instant partial-page updates
+- Teach the server-side pattern: views that return HTML fragments, not just whole pages
 - Teach when to use HTMX vs. full JavaScript frameworks
 - Provide production-ready code patterns attendees can reuse
 
 ### Technical Requirements
 - Docker-based for easy setup (eliminate environment issues)
 - Simple to-do app with CRUD operations
-- Clear separation between Django-only and HTMX-enhanced versions
+- One clear Django + HTMX implementation (no parallel versions to maintain)
 - Ready to push to GitHub for distribution
 
 ## Technology Stack
@@ -51,26 +51,20 @@ This demonstrates the UX difference between traditional Django and HTMX-enhanced
 
 Pagination is intentional: it gives the workshop a reason to add 6+ tasks and makes
 the HTMX partial-update story (which has to keep the current page coherent) a real
-teaching moment rather than a toy. The toggle and delete views preserve the active
-`?page=` across the redirect/partial response.
+teaching moment rather than a toy. The row-level swaps carry the active `?page=`
+along so toggle/delete stay on the right page.
 
-### Django-Only Implementation (v1.0 - main branch)
-- Traditional Django forms with POST requests
-- Full page reload on every action:
-  - Add task → page reloads
-  - Check/uncheck task → page reloads
-  - Delete task → page reloads
-- Uses Django's built-in CSRF protection
-- Demonstrates standard Django patterns
-
-### HTMX-Enhanced Implementation (v2.0 - htmx-enhanced branch)
-- Same backend views, minimal modifications
-- Partial page updates:
-  - Add task → new task appends to list instantly
-  - Check/uncheck task → just that row updates
-  - Delete task → row removes from DOM without reload
-- Uses HTMX attributes: `hx-post`, `hx-get`, `hx-target`, `hx-swap`
-- CSRF tokens still work (Django integration)
+### Django + HTMX Implementation
+- The browser loads one full HTML page on the first request; after that, HTMX
+  swaps in fragments. Partial page updates, no full reloads:
+  - Add task → list region re-renders (new task lands on page 1, pagination stays honest)
+  - Check/uncheck task → just that `<li>` row swaps
+  - Delete task → the row is removed from the DOM
+  - Paginate → `hx-get` swaps the list region and `hx-push-url` keeps `?page=` in the address bar
+- Uses HTMX attributes: `hx-post`, `hx-get`, `hx-target`, `hx-swap`, `hx-push-url`
+- Most views return a *partial* template; only the first GET returns the full page
+- CSRF works via a single `hx-headers` on `<body>` (sends `X-CSRFToken` on every
+  HTMX request), so individual controls don't each need a `{% csrf_token %}` field
 
 ## File Structure
 
@@ -99,11 +93,11 @@ django-htmx-todo/
     ├── admin.py               # Django admin configuration
     ├── templates/
     │   └── tasks/
-    │       ├── base.html      # Base template
-    │       ├── task_list.html # Main to-do list view
-    │       └── partials/      # HTMX partial templates (v2.0)
-    │           ├── task_row.html
-    │           └── task_list.html
+    │       ├── base.html      # Base template (loads HTMX, sets CSRF header)
+    │       ├── task_list.html # Full page: add form + included list partial
+    │       └── partials/      # HTMX fragments the views return
+    │           ├── task_row.html   # one <li> (toggle response)
+    │           └── task_list.html  # the list region (add/paginate response)
     └── static/
         └── tasks/
             ├── css/
@@ -154,35 +148,26 @@ Django>=5.2,<5.3
 
 HTMX is loaded via CDN in templates (no Python dependency).
 
-## Git Branch Strategy
+## Git Strategy
 
-### main branch (Django-only)
-- Traditional Django implementation
-- Full-page reloads on all actions
-- Distributed to workshop attendees as starting point
-- Tagged as `v1.0-django-only`
-
-### htmx-enhanced branch
-- HTMX integration
-- Partial page updates
-- Shows what changes from main → htmx-enhanced
-- Tagged as `v2.0-htmx-enhanced`
-
-Attendees can `git diff main htmx-enhanced` to see exactly what changed.
+Single line of development on `main` — one Django + HTMX app, no parallel
+versions to keep in sync. Attendees clone `main` and have the finished app to run,
+read, and extend.
 
 ## Workshop Flow
 
-### Phase 1: Django-Only (45-60 min)
-1. **Setup (15 min):** Everyone runs `docker compose up`
-2. **Code walkthrough (15 min):** Models, views, templates, forms
-3. **Experience the clunkiness (5 min):** Use the app, notice full-page reloads
-4. **Identify pain points (10 min):** Pairs discuss what feels clunky
+### Phase 1: Run it & read it (40-50 min)
+1. **Setup (15 min):** Everyone runs `docker compose up` and loads the app
+2. **Use it (5 min):** Add, toggle, delete, paginate — note there are no full-page reloads
+3. **Code walkthrough (20 min):** Models, views, forms, then the templates —
+   trace one action (e.g. toggle) from the `hx-post` in `task_row.html` to the
+   view that returns the row partial
 
-### Phase 2: HTMX Enhancement (30-45 min)
-1. **Add HTMX CDN (5 min):** One script tag in base template
-2. **First HTMX feature (15 min):** Convert task completion to partial update
-3. **Challenge round (10 min):** Attendees add task deletion
-4. **Compare versions (5 min):** Side-by-side before/after demo
+### Phase 2: Build a feature (30-45 min)
+1. **HTMX fundamentals (10 min):** `hx-post`/`hx-get`, `hx-target`, `hx-swap`,
+   and how a Django view returns a fragment instead of a page
+2. **Add a feature together (15 min):** e.g. inline edit, or a "clear completed" button
+3. **Challenge round (10 min):** Attendees extend it on their own
 
 ### Phase 3: Q&A and Wrap-up (15 min)
 - When to use HTMX vs React/Vue
@@ -222,10 +207,13 @@ synergy, leverage, stakeholders, circle back, thought leader, disrupt, paradigm,
 - Mobile-friendly (responsive, but simple)
 
 ### HTMX Integration Principles
-- **Progressive enhancement:** Django-only version works without HTMX
-- **Minimal changes:** Don't rewrite views, just return partial HTML
-- **Same templates where possible:** Use template inheritance/includes
-- **CSRF tokens:** Ensure Django CSRF works with HTMX requests
+- **Fragments over pages:** Views return the smallest partial that changed (a row,
+  the list region) — only the first GET returns a full page
+- **Reuse templates:** The full page `{% include %}`s the same partials the views
+  re-render, so markup lives in one place
+- **CSRF once:** Set `hx-headers` with `X-CSRFToken` on `<body>` so every HTMX
+  request is covered without per-control `{% csrf_token %}` fields
+- **No custom JS:** HTMX is the only script; reach for `hx-*` attributes, not handlers
 
 ## Pre-Workshop Distribution
 
@@ -246,15 +234,15 @@ synergy, leverage, stakeholders, circle back, thought leader, disrupt, paradigm,
 ## Post-Workshop Follow-Up
 
 ### Resources to Share
-- Both versions (main + htmx-enhanced branches)
+- The repo (`main`)
 - Link to HTMX documentation
 - Django + HTMX integration guides
 - Curated list of real-world HTMX examples
 
 ### Optional Blog Post
-Title: "From Full-Page Reloads to Instant Updates: Our HTMX Journey"
+Title: "Building a Django To-Do App with HTMX (and No JavaScript)"
 - Event recap with photos
-- Before/after code comparison
+- Walk through the toggle/delete/paginate swaps
 - Key takeaways from attendees
 - Link to GitHub repo
 
@@ -265,19 +253,15 @@ Before pushing to GitHub, verify:
 - [ ] `docker compose up` starts server
 - [ ] Migrations run automatically
 - [ ] http://localhost:8000 loads
-- [ ] Can create tasks
-- [ ] Can complete/uncomplete tasks
-- [ ] Can delete tasks
-- [ ] Page reloads on every action (Django-only version)
+- [ ] HTMX loaded from CDN
+- [ ] Can create tasks (list re-renders, no full reload)
+- [ ] Can complete/uncomplete tasks (just the row swaps)
+- [ ] Can delete tasks (row removed, no full reload)
+- [ ] Pagination works via HTMX and keeps `?page=` in the URL
+- [ ] CSRF works (the `hx-headers` token on `<body>`)
+- [ ] `python manage.py test` passes
 - [ ] README instructions work for someone unfamiliar with project
 - [ ] No secrets/credentials in repo
-
-For HTMX branch, additionally verify:
-- [ ] HTMX loaded from CDN
-- [ ] Task completion updates without full reload
-- [ ] Task deletion removes row without reload
-- [ ] Task creation appends without reload
-- [ ] CSRF tokens still work
 
 ## Context for Claude Code
 
@@ -306,7 +290,7 @@ If making architectural decisions, lean toward:
 This project succeeds if:
 1. **All attendees** can run `docker compose up` and see the app
 2. **Workshop flows smoothly** (no environment troubleshooting)
-3. **Attendees understand** the difference between Django-only and HTMX
+3. **Attendees understand** how HTMX swaps fragments and how Django returns them
 4. **Code is reusable** - attendees can adapt it for their projects
 5. **Feedback is positive** - "I learned something practical I can use"
 

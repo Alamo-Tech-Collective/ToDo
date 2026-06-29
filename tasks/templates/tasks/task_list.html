@@ -3,59 +3,17 @@
 {% block content %}
 <div class="task-container">
     <div class="add-task">
-        <form method="post" action="{% url 'task_list' %}">
-            {% csrf_token %}
+        {# hx-post swaps just the #task-list region; after-request resets the input. #}
+        <form hx-post="{% url 'task_list' %}"
+              hx-target="#task-list"
+              hx-swap="outerHTML"
+              hx-on::after-request="this.reset()">
             {{ form.title }}
             <button type="submit" class="btn btn-add">+</button>
         </form>
     </div>
 
-    <div class="task-list">
-        {% if tasks %}
-            <ul class="tasks">
-                {% for task in tasks %}
-                <li class="task-item {% if task.completed %}completed{% endif %}">
-                    <div class="task-content">
-                        <form method="POST" action="{% url 'task_toggle' task.pk %}?page={{ tasks.number }}" class="task-toggle-form">
-                            {% csrf_token %}
-                            <input
-                                type="checkbox"
-                                {% if task.completed %}checked{% endif %}
-                                onchange="this.form.submit()"
-                                class="task-checkbox"
-                            >
-                        </form>
-                        <span class="task-title">{{ task.title }}</span>
-                    </div>
-                    <form method="POST" action="{% url 'task_delete' task.pk %}?page={{ tasks.number }}" class="task-delete-form">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-danger">Delete</button>
-                    </form>
-                </li>
-                {% endfor %}
-            </ul>
-
-            {% if tasks.has_other_pages %}
-            <div class="pagination">
-                <div class="pagination-info">
-                    Page {{ tasks.number }} of {{ tasks.paginator.num_pages }}
-                </div>
-                <div class="pagination-controls">
-                    {% if tasks.has_previous %}
-                        <a href="?page=1" class="btn btn-pagination">« First</a>
-                        <a href="?page={{ tasks.previous_page_number }}" class="btn btn-pagination">Previous</a>
-                    {% endif %}
-
-                    {% if tasks.has_next %}
-                        <a href="?page={{ tasks.next_page_number }}" class="btn btn-pagination">Next</a>
-                        <a href="?page={{ tasks.paginator.num_pages }}" class="btn btn-pagination">Last »</a>
-                    {% endif %}
-                </div>
-            </div>
-            {% endif %}
-        {% else %}
-            <p class="empty-state">No tasks yet. Add one above to get started!</p>
-        {% endif %}
-    </div>
+    {# The list lives in a partial so the views can re-render just this region. #}
+    {% include 'tasks/partials/task_list.html' %}
 </div>
 {% endblock %}

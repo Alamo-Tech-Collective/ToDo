@@ -165,11 +165,6 @@ header h1 {
     color: #95a5a6;
 }
 
-.task-toggle-form,
-.task-delete-form {
-    display: inline;
-}
-
 .empty-state {
     text-align: center;
     color: #95a5a6;

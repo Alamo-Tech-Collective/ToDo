@@ -1,15 +1,18 @@
 """
-Tests for the Django-only to-do app.
+Tests for the Django + HTMX to-do app.
 
-These cover the traditional full-page-reload behavior: every mutating action
-(create / toggle / delete) answers with a 302 redirect back to the list. The
-htmx-enhanced branch adds a second set of tests for the partial-response path.
+The first GET returns a full page; every mutation (create / toggle / delete)
+returns an HTMX fragment, so those views answer with a 200 and a partial rather
+than a redirect. A couple of tests assert the partial template directly.
 """
 
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import Task
+
+# HTMX sets this header on every request it makes; some views branch on it.
+HTMX = {"HTTP_HX_REQUEST": "true"}
 
 
 class TaskModelTests(TestCase):
@@ -29,7 +32,7 @@ class TaskModelTests(TestCase):
 
 
 class TaskListViewTests(TestCase):
-    def test_get_renders_list_template(self):
+    def test_get_renders_full_page(self):
         response = self.client.get(reverse("task_list"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "tasks/task_list.html")
@@ -38,31 +41,43 @@ class TaskListViewTests(TestCase):
         response = self.client.get(reverse("task_list"))
         self.assertContains(response, "No tasks yet")
 
-    def test_create_redirects_and_persists(self):
-        response = self.client.post(reverse("task_list"), {"title": "Write tests"})
-        self.assertRedirects(response, reverse("task_list"))
+    def test_htmx_get_returns_list_partial_only(self):
+        response = self.client.get(reverse("task_list"), **HTMX)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "tasks/partials/task_list.html")
+        self.assertTemplateNotUsed(response, "tasks/task_list.html")
+
+    def test_create_persists_and_returns_list_partial(self):
+        response = self.client.post(
+            reverse("task_list"), {"title": "Write tests"}, **HTMX
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "tasks/partials/task_list.html")
+        self.assertContains(response, "Write tests")
         self.assertTrue(Task.objects.filter(title="Write tests").exists())
 
 
 class TaskToggleViewTests(TestCase):
-    def test_toggle_flips_completed_and_redirects(self):
+    def test_toggle_flips_completed_and_returns_row(self):
         task = Task.objects.create(title="Toggle me")
-        response = self.client.post(reverse("task_toggle", args=[task.pk]))
-        self.assertEqual(response.status_code, 302)
+        response = self.client.post(reverse("task_toggle", args=[task.pk]), **HTMX)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "tasks/partials/task_row.html")
         task.refresh_from_db()
         self.assertTrue(task.completed)
 
         # Toggling again flips it back.
-        self.client.post(reverse("task_toggle", args=[task.pk]))
+        self.client.post(reverse("task_toggle", args=[task.pk]), **HTMX)
         task.refresh_from_db()
         self.assertFalse(task.completed)
 
 
 class TaskDeleteViewTests(TestCase):
-    def test_delete_removes_task_and_redirects(self):
+    def test_delete_removes_task_and_returns_empty_200(self):
         task = Task.objects.create(title="Delete me")
-        response = self.client.post(reverse("task_delete", args=[task.pk]))
-        self.assertEqual(response.status_code, 302)
+        response = self.client.post(reverse("task_delete", args=[task.pk]), **HTMX)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"")
         self.assertFalse(Task.objects.filter(pk=task.pk).exists())
 
 

@@ -7,7 +7,9 @@
     <title>{% block title %}To-Do App{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
-<body>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    {# CSRF for HTMX, set once: every hx-post below sends this header, so we
+       don't need a {% csrf_token %} field inside each individual control. #}
     <div class="container">
         <header>
             <h1>To-Do App</h1>
@@ -23,5 +25,8 @@
             <p>Built with ❤️ by Alamo Python and Alamo Tech Collective</p>
         </footer>
     </div>
+
+    <!-- HTMX from CDN — the only thing standing between full reloads and instant updates. -->
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </body>
 </html>
