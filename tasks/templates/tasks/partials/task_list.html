@@ -1,7 +1,5 @@
 {% comment %}
-The list region: rows + pagination. Has id="task-list" so the add-task form can
-swap the whole thing (a new task is newest-first, so it lands on page 1 and bumps
-the 5th row off — re-rendering the region keeps pagination honest). Needs `tasks`.
+The list region: rows + pagination. Has id="task-list" so the add-task form can swap the whole thing (a new task is newest-first, so it lands on page 1 and bumps the 5th row off, re-rendering the region keeps pagination honest). Needs `tasks`.
 {% endcomment %}
 <div class="task-list" id="task-list">
     {% if tasks %}
@@ -20,6 +18,7 @@ the 5th row off — re-rendering the region keeps pagination honest). Needs `tas
             hx-get swaps just this #task-list region; hx-push-url keeps the ?page=
             in the address bar so the URL stays shareable/bookmarkable.
             {% endcomment %}
+            <!-- Pagination controls -->
             <div class="pagination-controls">
                 {% if tasks.has_previous %}
                     <a hx-get="?page=1"
