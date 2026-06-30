@@ -4,8 +4,10 @@ response to a toggle (so just that <li> swaps). Needs `task` and `page`.
 {% endcomment %}
 <li class="task-item {% if task.completed %}completed{% endif %}">
     <div class="task-content">
-        {# Checkbox fires on its natural "change" event — HTMX's default trigger
-           for inputs — and posts the toggle. CSRF rides on the body hx-headers. #}
+        {% comment %}
+        Checkbox fires on its natural "change" event — HTMX's default trigger
+        for inputs — and posts the toggle. CSRF rides on the body hx-headers.
+        {% endcomment %}
         <input
             type="checkbox"
             {% if task.completed %}checked{% endif %}

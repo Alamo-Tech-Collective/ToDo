@@ -8,8 +8,10 @@
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-    {# CSRF for HTMX, set once: every hx-post below sends this header, so we
-       don't need a {% csrf_token %} field inside each individual control. #}
+    {% comment %}
+    CSRF for HTMX, set once: every hx-post below sends this header, so we
+    don't need a {% templatetag openblock %} csrf_token {% templatetag closeblock %} field inside each individual control.
+    {% endcomment %}
     <div class="container">
         <header>
             <h1>To-Do App</h1>
